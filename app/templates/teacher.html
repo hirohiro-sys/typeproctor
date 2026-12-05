@@ -11,7 +11,7 @@
 
 <div class="card">
   <h2>임계값 조정</h2>
-  <p class="muted">거리가 임계값보다 크면 「확인 필요」가 됩니다. 기본값 {{ '%.3f'|format(default_threshold) }} (검증 데이터의 EER 지점)
+  <p class="muted">거리가 임계값보다 크면 「확인 필요」가 됩니다. 기본값 {{ '%.3f'|format(default_threshold) }}{% if default_threshold != model_threshold %} (팀 자체 데이터 기준. CMU 검증 데이터의 EER 지점은 {{ '%.3f'|format(model_threshold) }}){% else %} (검증 데이터의 EER 지점){% endif %}
   {% if threshold_frr5 %} · 본인 거부 5% 지점 {{ '%.3f'|format(threshold_frr5) }}{% endif %}</p>
   <input type="range" id="thr" min="{{ curve_min }}" max="{{ curve_max }}" step="0.005" value="{{ threshold }}">
   <div class="grid2">

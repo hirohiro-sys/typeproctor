@@ -1,0 +1,20 @@
+{
+  "_note": "팀 자체 데이터(/collect) 평가 결과 요약. scripts/eval_browser.py 출력에서 옮김 (2026-12-05). 원 타자 데이터는 저장소에 올리지 않음.",
+  "collected": {"me": 30, "member1": 10, "member2": 10, "member3": 10},
+  "exp7": {
+    "threshold": 1.277, "n_genuine": 20, "n_impostor": 30,
+    "FRR": 0.0, "FAR": 0.967, "EER": 0.342, "thr_eer": 0.598,
+    "thr_frr5": 0.927, "FAR_at_thr_frr5": 0.833,
+    "mean_distance": {"본인 (me)": 0.582, "member1": 0.845, "member2": 0.686, "member3": 0.617},
+    "pass": {"member1": "9/10", "member2": "10/10", "member3": "10/10"}
+  },
+  "exp8": [
+    {"method": "Siamese (앱)", "enroll": "1~10회째", "EER": 0.400, "FAR_all_pass": 0.833},
+    {"method": "Siamese (앱)", "enroll": "11~20회째", "EER": 0.400, "FAR_all_pass": 0.800},
+    {"method": "Siamese (앱)", "enroll": "1~20회째", "EER": 0.400, "FAR_all_pass": 0.800},
+    {"method": "Scaled Manhattan", "enroll": "1~10회째", "EER": 0.383, "FAR_all_pass": 0.867},
+    {"method": "Scaled Manhattan", "enroll": "11~20회째", "EER": 0.400, "FAR_all_pass": 0.900},
+    {"method": "Scaled Manhattan", "enroll": "1~20회째", "EER": 0.383, "FAR_all_pass": 0.900}
+  ],
+  "app_threshold": 0.6
+}

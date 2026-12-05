@@ -7,6 +7,7 @@ const { applyTheme } = require(process.env.PPTX_SKILL + "/scripts/apply_theme.js
 const ROOT = path.resolve(__dirname, "..");
 const R = JSON.parse(fs.readFileSync(path.join(ROOT, "results/metrics.json"), "utf8"));
 const RH = JSON.parse(fs.readFileSync(path.join(ROOT, "results/slide_rhythm.json"), "utf8"));
+const BE = JSON.parse(fs.readFileSync(path.join(ROOT, "results/browser_eval_summary.json"), "utf8"));
 const img = (p) => path.join(ROOT, p);
 const pct = (v) => (v * 100).toFixed(1) + "%";
 const f3 = (v) => v.toFixed(3);
@@ -88,6 +89,7 @@ sec("도입");
   keycap(s, 0.8 + 10 * 0.78, 1.0, "Enter", { w: 1.2, fill: HEX.accent2, line: HEX.accent2, color: "FFFFFF", fontSize: 14 });
   s.addText("시험 보는 사람, 정말 본인인가요?", { x: 0.8, y: 2.5, w: 11.8, h: 1.2, fontSize: 44, bold: true, color: "FFFFFF", margin: 0, isTextBox: true });
   s.addText("타자 리듬으로 대리시험을 잡아내는 AI — TypeProctor (타자 감독관)", { x: 0.8, y: 3.75, w: 11.8, h: 0.6, fontSize: 22, color: "C9D6EA", margin: 0, isTextBox: true });
+  s.addText("팀원: ○○○ · ○○○ · ○○○ · ○○○", { x: 0.8, y: 5.75, w: 11, h: 0.45, fontSize: 18, bold: true, color: "FFFFFF", margin: 0, isTextBox: true });
   s.addText("인공지능 공학 팀 프로젝트 · 2026", { x: 0.8, y: 6.3, w: 8, h: 0.4, fontSize: 14, color: "C9D6EA", margin: 0, isTextBox: true });
   s.addNotes("인사 후 바로 다음 슬라이드의 퀴즈로 들어갑니다. 팀원 2명이 앞에서 같은 확인 코드를 입력하는 시연을 준비해 두세요.");
 }
@@ -318,7 +320,7 @@ sec("성능 평가");
     "KPI(본인 거부 5% 이하)는 현재 모델로는 달성하지 못함",
     "그래서 「확인 필요」에 그치는 설계 + 교수가 슬라이더로 기준을 고르게 했다",
   ], 8.2, 4.0, 4.5, 2.6, { fontSize: 14 });
-  s.addNotes("숫자가 좋지 않은 부분도 숨기지 않고 보여 주는 것이 질의응답에서 강합니다. 개선 방향: 등록 20회(교차검증에서 EER 이 크게 개선), 브라우저 자체 데이터로 임계값 재조정.");
+  s.addNotes("숫자가 좋지 않은 부분도 숨기지 않고 보여 주는 것이 질의응답에서 강합니다. 이 결과를 바탕으로, 다음 섹션에서 팀 자체 브라우저 데이터로 다시 확인합니다.");
 }
 
 // =============================================== 14. 시스템 구성
@@ -350,43 +352,93 @@ sec("시스템과 데모");
   const s = content("시스템과 데모", "데모: 본인은 통과, 리듬이 다르면 「확인 필요」");
   s.addImage({ path: img("docs/screens/exam_review.png"), x: 0.6, y: 1.5, w: 6.0, h: 4.15, altText: "시험 시작 화면에서 확인 필요가 표시된 모습" });
   s.addImage({ path: img("docs/screens/teacher.png"), x: 6.9, y: 1.5, w: 4.0, h: 3.47, altText: "교수 대시보드" });
-  body(s, ["1. 팀원 A 가 10회 입력해 등록", "2. A 가 시험 시작 → 확인 OK", "3. 팀원 B(또는 청중)가 같은 코드 입력", "4. 교수 대시보드에서 로그와 임계값 슬라이더 확인"], 11.1, 1.5, 1.9, 4.5, { fontSize: 12, bullet: false });
+  body(s, ["1. 팀원 A 가 10회 입력해 등록", "2. A 가 시험 시작 → 확인 OK", "3. 팀원 B 가 같은 코드 입력 → 「확인 필요」", "4. 교수 대시보드에서 로그와 임계값 슬라이더 확인"], 11.1, 1.5, 1.9, 4.5, { fontSize: 12, bullet: false });
   s.addText("화면은 자동 입력 프로그램으로 만든 예시입니다. 발표 당일에는 팀원이 직접 입력합니다", { x: 0.6, y: 5.9, w: 12, h: 0.4, fontSize: 12, color: C.accent4, margin: 0, isTextBox: true });
-  s.addNotes("데모가 실패하면 예비 영상으로 전환합니다. 본인이 긴장해서 거부되더라도 「확인 필요가 될 뿐, 시험은 계속된다」는 설계 자체를 설명하면 됩니다.");
+  s.addNotes("앱 임계값은 실험 9에 따라 0.6 입니다. 자체 데이터 기준으로 타인도 약 1/3 은 통과하므로, 팀원 B 는 평소와 확실히 다른 리듬(천천히, 한 손가락 등)으로 입력하면 안정적입니다. 데모가 실패하면 예비 영상으로 전환합니다. 본인이 긴장해서 거부되더라도 「확인 필요가 될 뿐, 시험은 계속된다」는 설계 자체를 설명하면 됩니다.");
 }
 
-// =============================================== 16. 한계와 다음 단계
+// =============================================== 16. 실제 데이터 검증 ①
+sec("실제 데이터 검증");
+{
+  const s = content("실제 데이터 검증", "실제 브라우저 데이터로 확인하자 — 타인을 거의 걸러내지 못했다");
+  const e7 = BE.exp7;
+  s.addChart(pres.charts.BAR, [
+    { name: "본인 거부율", labels: ["CMU 테스트 10명", "팀 자체 데이터"], values: [R.test_FRR_at_eer, e7.FRR] },
+    { name: "타인 통과율", labels: ["CMU 테스트 10명", "팀 자체 데이터"], values: [R.test_FAR_at_eer, e7.FAR] },
+  ], { x: 0.6, y: 1.5, w: 6.4, h: 4.5, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent1, HEX.accent2], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0%",
+    showLegend: true, legendPos: "b", showTitle: true, title: `같은 모델·같은 임계값 ${f3(e7.threshold)} 에서 비교`, titleFontSize: 14, titleColor: "1B2333", valAxisMinVal: 0, valAxisMaxVal: 1, valAxisLabelFormatCode: "0%", ...chartText });
+  card(s, 7.3, 1.55, 5.4, 2.55, { name: "collect card" });
+  s.addText("한 일 (실험 7)", { x: 7.6, y: 1.7, w: 4.8, h: 0.45, fontSize: 18, bold: true, color: C.text2, margin: 0, isTextBox: true });
+  body(s, [
+    "웹 앱 /collect 로 팀원 4명이 직접 입력: 본인 30회 + 다른 3명 각 10회",
+    "본인 1~10회째로 등록 → 나머지 20회로 본인 거부율, 3명의 30회로 타인 통과율",
+    "앱과 같은 모델·계산으로 평가 (scripts/eval_browser.py)",
+  ], 7.6, 2.2, 4.8, 1.8, { fontSize: 13 });
+  s.addText("평균 거리 (등록한 리듬과의 거리, 작을수록 「본인 같다」)", { x: 7.3, y: 4.3, w: 5.4, h: 0.4, fontSize: 13, bold: true, color: C.text2, margin: 0, isTextBox: true });
+  const md = Object.entries(e7.mean_distance);
+  md.forEach(([who, d], i) => {
+    const y = 4.72 + i * 0.36, w = d / 1.0 * 3.2;
+    s.addText(who, { x: 7.3, y, w: 1.4, h: 0.34, fontSize: 12, color: C.text1, valign: "middle", margin: 0, isTextBox: true });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 8.75, y: y + 0.04, w, h: 0.26, rectRadius: 0.05, fill: { color: i === 0 ? C.accent1 : C.accent4 }, line: { color: i === 0 ? C.accent1 : C.accent4 }, objectName: "distance bar " + who });
+    s.addText(d.toFixed(3), { x: 8.75 + w + 0.08, y, w: 0.8, h: 0.34, fontSize: 12, bold: i === 0, color: C.text1, valign: "middle", margin: 0, isTextBox: true });
+  });
+  s.addText(`타인 30회 중 ${Math.round(e7.FAR * 30)}회가 OK. 본인과 타인의 거리가 거의 겹쳐서, 임계값을 어디에 두어도 EER ${pct(e7.EER)}`, { x: 0.6, y: 6.3, w: 12.1, h: 0.5, fontSize: 16, bold: true, color: C.accent6, margin: 0, isTextBox: true });
+  s.addNotes(`CMU 에서 정한 임계값 1.277 을 그대로 쓰면 본인은 전원 통과하지만, 타인도 거의 전원 통과했습니다 (member1 ${e7.pass.member1}, member2 ${e7.pass.member2}, member3 ${e7.pass.member3}). 본인 거부율을 5% 이하로 맞추는 임계값 ${e7.thr_frr5} 에서도 타인 통과율은 ${pct(e7.FAR_at_thr_frr5)}. 숫자가 나쁜 결과를 그대로 보여 주는 것이 이 발표의 핵심 장면입니다.`);
+}
+
+// =============================================== 17. 실제 데이터 검증 ②
+{
+  const s = content("실제 데이터 검증", "원인 찾기: 방법과 등록을 바꿔도 EER 은 약 40% 그대로");
+  const rows = BE.exp8;
+  const head = ["판정 방법", "등록에 쓴 회", "EER", "본인 전원 통과 시 타인 통과율"].map((t) => ({ text: t, options: { bold: true, fill: { color: HEX.lt2 } } }));
+  s.addTable([head, ...rows.map((r) => [r.method, r.enroll, pct(r.EER), pct(r.FAR_all_pass)])],
+    { x: 0.6, y: 1.55, w: 7.0, colW: [2.1, 1.5, 1.1, 2.3], fontSize: 13, color: "1B2333", border: { type: "solid", color: "D5DBE5", pt: 0.75 }, rowH: 0.45, fontFace: "Malgun Gothic" });
+  s.addText("실험 8 · 본인 테스트는 21~30회째(10회)로 고정, 타인 30회. 본인 테스트가 10회뿐이라 1회 = 10%p", { x: 0.6, y: 4.85, w: 7.0, h: 0.6, fontSize: 12, color: C.accent4, margin: 0, isTextBox: true });
+  card(s, 7.9, 1.55, 4.8, 4.6, { name: "cause card" });
+  s.addText("판단", { x: 8.2, y: 1.75, w: 4.2, h: 0.45, fontSize: 18, bold: true, color: C.text2, margin: 0, isTextBox: true });
+  body(s, [
+    "고전 기법으로 바꿔도, 익숙해진 뒤 등록해도, 등록을 20회로 늘려도 개선되지 않음",
+    "→ 모델·설정이 아니라 「데이터」의 문제 (도메인 시프트)",
+    "CMU: 같은 코드를 400회, 연구실의 같은 장비 / 우리: 30회 이하, 브라우저·Mac 키보드",
+    "리듬이 아직 안정되지 않았고, 짧은 코드 1개로는 4명의 차이가 잘 드러나지 않음",
+  ], 8.2, 2.3, 4.2, 3.8, { fontSize: 14 });
+  s.addText(`결정: 앱 임계값을 1.277 → ${BE.app_threshold} 로 변경 (자체 데이터의 EER 지점 부근). 본인도 가끔 「확인 필요」가 되지만, 교수 확인 요청이므로 허용`, { x: 0.6, y: 5.6, w: 7.0, h: 0.9, fontSize: 14, bold: true, color: C.text1, valign: "top", margin: 0, isTextBox: true });
+  s.addNotes("CMU 교차검증에서 보였던 신경망의 우위(Siamese 0.175 vs 고전 0.230)도 우리 데이터에서는 사라졌습니다. 더 개선하려면 대규모 데이터 수집이 필요해, 이번 기간에는 실험을 여기서 멈추고 향후 과제로 정리했습니다 (EXPERIMENT_LOG 7~9).");
+}
+
+// =============================================== 18. 한계와 향후 과제
 sec("정리");
 {
-  const s = content("정리", "한계와 다음 단계");
+  const s = content("정리", "한계와 향후 과제");
   const cols = [
-    ["막을 수 없는 것", ["본인이 응시하며 AI나 타인에게 답을 묻는 경우", "→ 카메라 감독·문제 설계와 조합하는 「한 계층」"]],
-    ["아직 확인하지 못한 것", ["2009년 연구실 데이터 → 2026년 브라우저 입력에서도 통하는가", "팀원 자체 데이터로 재평가·임계값 재조정 (진행 예정)"]],
-    ["개선 방향", ["등록 20회로 늘리기 (교차검증 EER 0.15 전후)", "학습 인원 늘리기, 등록을 여러 날로 나누기", "답안 작성 중에도 확인하는 연속 인증"]],
+    ["막을 수 없는 것", ["본인이 응시하며 AI나 타인에게 답을 묻는 경우", "→ 카메라 감독·문제 설계와 조합하는 「한 계층」", "그래서 자동 판정이 아니라 「확인 필요」 알림으로 설계"]],
+    ["확인된 한계", ["연구실 데이터로 만든 모델은 실제 브라우저 입력으로 옮겨지지 않았다 (타인 통과 96.7%)", "적은 입력 횟수로는 리듬이 안정되지 않는다", "자체 데이터는 4명뿐 → 수치의 불확실성이 크다"]],
+    ["향후 과제", ["실제 환경에서 데이터 수집: 여러 날에 걸쳐 1인 수백 회", "자체 데이터로 미세조정 (도메인 적응)", "더 긴 코드·여러 문장으로 판정", "답안 작성 중에도 확인하는 연속 인증"]],
   ];
   cols.forEach(([h, items], i) => {
     const x = 0.6 + i * 4.1;
     card(s, x, 1.55, 3.8, 4.9, { name: "next card" });
-    s.addText(h, { x: x + 0.3, y: 1.8, w: 3.2, h: 0.5, fontSize: 19, bold: true, color: i === 0 ? C.accent6 : C.text2, margin: 0, isTextBox: true });
-    body(s, items, x + 0.3, 2.5, 3.2, 3.7, { fontSize: 15 });
+    s.addText(h, { x: x + 0.3, y: 1.8, w: 3.2, h: 0.5, fontSize: 19, bold: true, color: i === 1 ? C.accent6 : C.text2, margin: 0, isTextBox: true });
+    body(s, items, x + 0.3, 2.5, 3.2, 3.8, { fontSize: 14 });
   });
   s.addText("개인정보: 타자 리듬은 행동 생체 정보 → 동의를 받고 수집, 발표 후 삭제", { x: 0.6, y: 6.6, w: 12, h: 0.35, fontSize: 13, color: C.accent4, margin: 0, isTextBox: true });
-  s.addNotes("「아직 확인하지 못한 것」은 팀이 자체 데이터를 수집한 뒤 결과로 바꿔 넣으세요 (노트북 10장).");
+  s.addNotes("향후 과제는 실험 결과에서 나온 것이라는 점을 강조합니다. 예: 「익숙해진 뒤 등록」이 효과가 없었던 것은 30회로는 아직 익숙해지지 않았기 때문일 수 있다 → 여러 날 수백 회 수집.");
 }
 
-// =============================================== 17. 마무리
+// =============================================== 19. 마무리
 {
   const s = pres.addSlide({ masterName: "DARK", sectionTitle: "정리" });
   s.addText("정리", { x: 0.8, y: 0.7, w: 11, h: 0.8, fontSize: 36, bold: true, color: "FFFFFF", margin: 0, isTextBox: true });
   const pts = [
     ["문제", "온라인 시험의 대리시험을, 카메라 없이 「타자 리듬」으로 걸러낸다"],
     ["모델", "MLP 사전학습 + 트리플렛 Siamese. 처음 보는 사람도 10회 등록으로 판정"],
-    ["결과", `교차검증 EER: Siamese ${f3(R["cv5|Siamese MLP|10|mean"])} vs 고전 ${f3(R["cv5|Scaled Manhattan|10|mean"])} (등록 10회)`],
-    ["배운 점", "붕괴·과적합·작은 검증 집합의 함정 — 숫자를 의심하고 다시 확인하는 과정"],
+    ["CMU 결과", `교차검증 EER: Siamese ${f3(R["cv5|Siamese MLP|10|mean"])} vs 고전 ${f3(R["cv5|Scaled Manhattan|10|mean"])} (등록 10회)`],
+    ["실제 데이터", `팀 자체 입력에서는 타인 통과 ${pct(BE.exp7.FAR)} — 데이터 차이가 가장 큰 벽`],
+    ["배운 점", "붕괴·과적합·작은 검증 집합·도메인 시프트 — 숫자를 의심하고 다시 확인하는 과정"],
   ];
   pts.forEach(([k, t], i) => {
-    keycap(s, 0.8, 1.9 + i * 1.05, k, { w: 1.5, h: 0.7, fill: "22406A", line: "3A5A86", color: "FFFFFF", fontSize: 15 });
-    s.addText(t, { x: 2.6, y: 1.9 + i * 1.05, w: 10, h: 0.7, fontSize: 19, color: "FFFFFF", valign: "middle", margin: 0, isTextBox: true });
+    keycap(s, 0.8, 1.55 + i * 0.9, k, { w: 1.7, h: 0.7, fill: "22406A", line: "3A5A86", color: "FFFFFF", fontSize: 15 });
+    s.addText(t, { x: 2.8, y: 1.55 + i * 0.9, w: 9.8, h: 0.7, fontSize: 18, color: "FFFFFF", valign: "middle", margin: 0, isTextBox: true });
   });
   s.addText("질문 받겠습니다", { x: 0.8, y: 6.2, w: 8, h: 0.6, fontSize: 24, bold: true, color: HEX.accent2, margin: 0, isTextBox: true });
   s.addNotes("예상 질문: 패스키 시대에 필요한가 / 본인이 ChatGPT 를 쓰면 / 컨디션·키보드가 바뀌면 / 선행 연구보다 낮은 이유 — docs/HANDOFF.md 의 예상 질문 참고.");

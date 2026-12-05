@@ -38,8 +38,13 @@ verifier = Verifier()
 ENROLL_COUNT = int(verifier.config.get("enroll_count", 10))
 
 
+# 앱의 기본 임계값. 환경변수 APP_THRESHOLD 가 있으면 그것을 쓴다 (docker-compose.yml 에서 지정).
+# 실험 7 (팀 자체 데이터): 모델의 기본값 1.277 에서는 타인 통과율 96.7% → 데모·운영용으로 0.6 (자체 데이터의 EER 지점 부근)
+DEFAULT_THRESHOLD = float(os.environ.get("APP_THRESHOLD") or verifier.config["threshold"])
+
+
 def current_threshold() -> float:
-    return float(db.get_setting("threshold", verifier.config["threshold"]))
+    return float(db.get_setting("threshold", DEFAULT_THRESHOLD))
 
 
 def bad_request(msg, code=400):
@@ -65,7 +70,7 @@ def exam_page():
 @app.route("/teacher")
 def teacher_page():
     cfg = verifier.config
-    return render_template("teacher.html", threshold=current_threshold(), default_threshold=cfg["threshold"],
+    return render_template("teacher.html", threshold=current_threshold(), default_threshold=DEFAULT_THRESHOLD, model_threshold=cfg["threshold"],
                            threshold_frr5=cfg.get("threshold_frr5"), has_curve=verifier.curve is not None,
                            curve_min=verifier.curve["min"] if verifier.curve else 0,
                            curve_max=verifier.curve["max"] if verifier.curve else 2)

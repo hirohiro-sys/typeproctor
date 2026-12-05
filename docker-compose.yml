@@ -7,4 +7,8 @@ services:
     volumes:
       - ./models:/srv/models:ro     # 노트북이 저장한 모델 (embedding_weights.npz, scaler.json, config.json)
       - ./data:/srv/data            # SQLite (등록·대조 로그·수집 데이터) -> 컨테이너를 지워도 남는다
+    environment:
+      # 앱의 기본 임계값. 실험 7·8 (docs/EXPERIMENT_LOG.md): 모델 기본값 1.277 은 팀 자체 데이터에서 타인 통과율 96.7%
+      # → 자체 데이터의 EER 지점(0.598) 부근인 0.6 으로 변경. 교수 대시보드 슬라이더로 바꾸면 그 값이 우선.
+      - APP_THRESHOLD=0.6
     restart: unless-stopped
