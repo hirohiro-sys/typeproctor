@@ -587,15 +587,16 @@ ROOT = os.path.abspath("..") if os.path.basename(os.getcwd()) == "notebooks" els
 for p in (ROOT, os.path.join(ROOT, "app"), os.path.join(ROOT, "scripts")):
     if p not in sys.path: sys.path.insert(0, p)
 from inference import Verifier
-from eval_browser import load_from_csv, evaluate
+from eval_browser import load_from_csv, evaluate, compare
 
 BROWSER_CSV = os.path.join(ROOT, "data", "browser_samples.csv")
 if os.path.exists(BROWSER_CSV):
     verifier = Verifier(os.path.join(ROOT, "models"))
     data, _ = load_from_csv(BROWSER_CSV)
     browser_results = evaluate(data, verifier, threshold=float(verifier.config["threshold"]))
+    browser_compare = compare(data, verifier, threshold=float(verifier.config["threshold"]))
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
-    json.dump(browser_results, open(os.path.join(ROOT, "results", "browser_eval.json"), "w"), ensure_ascii=False, indent=2)
+    json.dump({"eval": browser_results, "compare": browser_compare}, open(os.path.join(ROOT, "results", "browser_eval.json"), "w"), ensure_ascii=False, indent=2)
 else:
     print("아직 data/browser_samples.csv 가 없습니다 (Colab 왼쪽 파일 탭에서 typeproctor/data/ 에 업로드한 뒤 다시 실행).")
 """)

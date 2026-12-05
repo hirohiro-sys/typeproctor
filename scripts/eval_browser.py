@@ -7,6 +7,10 @@
   같은 사람이 '다른 사람'으로 섞일 수 있으므로 제외)
 - 11회 이상 입력한 사람: 처음 10회로 등록 -> 나머지로 본인 거부율(FRR)
 - 다른 모든 사람의 입력: 그 사람의 템플릿에 대한 타인 통과율(FAR)
+- 개선 실험 (30회 이상 입력한 사람): 본인 테스트를 21~30회째로 고정하고
+  (a) 판정 방법: Siamese(앱) vs Scaled Manhattan(고전, 본인 등록 데이터만 사용)
+  (b) 등록에 쓰는 회: 1~10회째 / 11~20회째(익숙해진 뒤) / 1~20회째(등록 20회)
+  를 바꿔 비교한다.
 
 실행 방법 (Mac, typeproctor 폴더에서):
     docker compose run --rm -v "$PWD/scripts:/srv/scripts:ro" web python /srv/scripts/eval_browser.py
@@ -107,6 +111,43 @@ def evaluate(data, verifier, threshold):
     return results
 
 
+def scaled_manhattan(enroll, X):
+    """고전 기법 (Killourhy & Maxion 2009): 등록 평균과의 차이를 특징별 평균 절대편차로 나눠 합산."""
+    enroll = np.asarray(enroll); X = np.asarray(X)
+    mu = enroll.mean(axis=0)
+    a = np.abs(enroll - mu).mean(axis=0) + 1e-6
+    return (np.abs(X - mu) / a).sum(axis=1)
+
+
+def compare(data, verifier, threshold):
+    """개선 실험: 판정 방법 × 등록에 쓰는 회. 본인 테스트는 21~30회째로 고정."""
+    out = []
+    for s in sorted(data):
+        X = np.asarray(data[s])
+        others = [o for o in data if o != s]
+        if len(X) < 30 or not others:
+            continue
+        test = X[20:30]
+        imp = np.vstack([np.asarray(data[o]) for o in others])
+
+        def siamese(enroll, Y):
+            t = verifier.make_template(enroll)
+            return np.array([verifier.distance(t, r) for r in Y])
+
+        print(f"===== 개선 실험: 본인 {s}  (본인 테스트 = 21~30회째 {len(test)}회, 타인 {len(imp)}회)")
+        print("  방법 | 등록에 쓴 회 | EER | 본인 전원 통과시킬 때 타인 통과율 | 앱 임계값에서 FRR / FAR")
+        for mname, fn in (("Siamese (앱)", siamese), ("Scaled Manhattan", scaled_manhattan)):
+            for ename, sl in (("1~10회째", slice(0, 10)), ("11~20회째", slice(10, 20)), ("1~20회째", slice(0, 20))):
+                g, i = fn(X[sl], test), fn(X[sl], imp)
+                e, _ = eer(g, i)
+                far_all = float((i <= g.max()).mean())
+                at_thr = f"{(g > threshold).mean():.0%} / {(i <= threshold).mean():.0%}" if fn is siamese else "-"
+                print(f"  {mname} | {ename} | {e:.1%} | {far_all:.1%} | {at_thr}")
+                out.append({"subject": s, "method": mname, "enroll": ename, "EER": e, "FAR_when_all_genuine_pass": far_all})
+        print("  * EER 이 낮을수록 좋음. 본인 테스트가 10회뿐이라 1회 차이로 10%p 움직일 수 있음\n")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", help="browser_samples.csv 경로 (생략하면 SQLite DB 를 직접 읽음)")
@@ -118,6 +159,7 @@ def main():
     data, db_thr = load_from_csv(args.csv) if args.csv else load_from_db(args.db)
     threshold = args.threshold or db_thr or float(verifier.config["threshold"])
     evaluate(data, verifier, threshold)
+    compare(data, verifier, threshold)
 
 
 if __name__ == "__main__":
