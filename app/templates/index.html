@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>시험 보는 사람, 정말 본인인가요?</h1>
+  <p class="muted">확인 코드 <span class="code">{{ passcode }}</span> 를 입력하는 <b>리듬</b>으로 본인인지 확인합니다.
+  리듬이 등록된 본인과 다르면 부정행위로 단정하지 않고 <b>「확인 필요」</b>로 교수에게 알립니다.</p>
+</div>
+<div class="grid2">
+  <div class="card"><h2>① 학기 초: 등록</h2><p class="muted">확인 코드를 10회 입력해 내 타자 리듬을 등록합니다.</p><a class="btn" href="/enroll">등록하기</a></div>
+  <div class="card"><h2>② 시험 당일: 확인</h2><p class="muted">시험 시작 전에 확인 코드를 1회 입력합니다.</p><a class="btn" href="/exam">시험 시작</a></div>
+</div>
+<div class="card">
+  <h2>입력 전에</h2>
+  <ul class="muted">
+    <li><b>한/영 키</b>로 영어 입력 상태인지 확인하세요 (한글 입력 상태에서는 기록되지 않습니다).</li>
+    <li>오타가 나면 처음부터 다시 입력합니다. 마지막에 <b>Enter</b> 를 누르면 1회가 끝납니다.</li>
+    <li>대문자 <b>R</b> 은 Shift 를 누른 채 입력합니다.</li>
+  </ul>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{
+  "6-1_best_batch_hard_grid": 0.2782,
+  "ref_scaled_manhattan_val": 0.2565625,
+  "ref_mlp_hidden_val": 0.28334821428571433,
+  "6-2_batch_hard_100ep_val": 0.43254464285714284,
+  "6-3_best_pretrain_batch_all": 0.2255,
+  "6-4_val_log": 0.2255,
+  "6-4_val_nolog": 0.2307142857142857
+}

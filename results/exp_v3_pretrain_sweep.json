@@ -1,0 +1,8 @@
+{
+  "pretrain+batch_all_m0.2_ep20": 0.2228,
+  "pretrain+batch_all_m0.2_ep40": 0.2579,
+  "pretrain+batch_all_m0.2_ep80": 0.2993,
+  "pretrain+batch_all_m0.5_ep20": 0.2879,
+  "pretrain+batch_all_m0.5_ep40": 0.3155,
+  "pretrain+batch_all_m0.5_ep80": 0.3199
+}

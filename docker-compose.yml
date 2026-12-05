@@ -1,0 +1,10 @@
+services:
+  web:
+    build: .
+    image: typeproctor:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/srv/models:ro     # 노트북이 저장한 모델 (embedding_weights.npz, scaler.json, config.json)
+      - ./data:/srv/data            # SQLite (등록·대조 로그·수집 데이터) -> 컨테이너를 지워도 남는다
+    restart: unless-stopped

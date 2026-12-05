@@ -1,0 +1,34 @@
+{
+  "A_batch_hard_100ep_m0.5": {
+    "val_eer_K10": 0.4325,
+    "loss_first": 0.61,
+    "loss_last": 0.021,
+    "sec": 46
+  },
+  "B_batch_all_60ep_m0.5": {
+    "val_eer_K10": 0.3623,
+    "loss_first": 0.325,
+    "loss_last": 0.149,
+    "sec": 75
+  },
+  "B_batch_all_60ep_m0.2": {
+    "val_eer_K10": 0.305,
+    "loss_first": 0.186,
+    "loss_last": 0.095,
+    "sec": 84
+  },
+  "C_softmax_pretrain+batch_hard_m0.5": {
+    "val_eer_K10": 0.2783,
+    "loss_first": 0.619,
+    "loss_last": 0.5,
+    "sec": 20
+  },
+  "C_softmax_pretrain+batch_all_m0.5": {
+    "val_eer_K10": 0.2298,
+    "loss_first": 0.285,
+    "loss_last": 0.212,
+    "sec": 84
+  },
+  "ref_mlp_hidden_val_K10": 0.2942,
+  "ref_sm_val_K10": 0.2566
+}

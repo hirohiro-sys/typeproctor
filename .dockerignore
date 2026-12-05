@@ -1,0 +1,10 @@
+notebooks/
+results/
+slides/
+docs/
+data/
+models/
+scripts/
+tests/
+**/__pycache__
+*.pptx

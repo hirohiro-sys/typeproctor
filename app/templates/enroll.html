@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>타자 리듬 등록</h1>
+  <p class="muted">확인 코드 <span class="code">{{ passcode }}</span> 를 평소처럼 <b>{{ enroll_count }}회</b> 입력하고, 매번 Enter 를 누르세요.</p>
+  <label for="sid">학번 (ID)</label>
+  <input type="text" id="sid" placeholder="예: 2026123456" style="font-family:inherit;font-size:16px">
+  <label for="code">확인 코드 입력 (<span id="count">0</span> / {{ enroll_count }})</label>
+  <input type="text" id="code" placeholder="{{ passcode }} 를 입력하고 Enter">
+  <div class="progress"><div id="bar"></div></div>
+  <label class="consent"><input type="checkbox" id="consent"> 입력한 타자 데이터를 모델 개선(재학습·재평가)에 사용하는 데 동의합니다. 데이터는 발표 후 삭제됩니다.</label>
+  <div id="msg" class="msg"></div>
+  <div id="done" class="result ok">등록 완료!</div>
+</div>
+<script>
+const N = {{ enroll_count }};
+const attempts = [];
+const msg = document.getElementById("msg");
+function show(text, cls) { msg.textContent = text; msg.className = "msg " + cls; }
+const rec = new KeystrokeRecorder(document.getElementById("code"), {
+  onError: (m) => show(m, "err"),
+  onComplete: async (events, typed) => {
+    if (typed !== "{{ passcode }}") { show("확인 코드와 다릅니다: '" + typed + "'. 다시 입력해 주세요.", "err"); return; }
+    attempts.push(events);
+    document.getElementById("count").textContent = attempts.length;
+    document.getElementById("bar").style.width = (100 * attempts.length / N) + "%";
+    show(attempts.length + "회 완료", "info");
+    if (attempts.length >= N) {
+      const sid = document.getElementById("sid").value.trim();
+      const res = await postJSON("/api/enroll", { student_id: sid, attempts, consent: document.getElementById("consent").checked });
+      if (res.ok) { document.getElementById("done").textContent = "등록 완료! (" + res.student_id + ")"; document.getElementById("done").style.display = "block"; msg.className = "msg"; }
+      else { show(res.error, "err"); attempts.length = 0; document.getElementById("count").textContent = 0; document.getElementById("bar").style.width = "0"; }
+    }
+  },
+});
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>교수 대시보드</h1>
+  <p class="muted">「확인 필요」는 부정행위 판정이 아닙니다. 시험 후 면담·구두 확인이 필요한 학생 목록입니다.</p>
+  <div class="grid2" style="margin-top:12px">
+    <div><div class="stat" id="nAll">0</div><div class="statlabel">대조 건수</div></div>
+    <div><div class="stat" id="nReview" style="color:var(--warn)">0</div><div class="statlabel">확인 필요</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>임계값 조정</h2>
+  <p class="muted">거리가 임계값보다 크면 「확인 필요」가 됩니다. 기본값 {{ '%.3f'|format(default_threshold) }} (검증 데이터의 EER 지점)
+  {% if threshold_frr5 %} · 본인 거부 5% 지점 {{ '%.3f'|format(threshold_frr5) }}{% endif %}</p>
+  <input type="range" id="thr" min="{{ curve_min }}" max="{{ curve_max }}" step="0.005" value="{{ threshold }}">
+  <div class="grid2">
+    <div><div class="stat" id="thrv">{{ '%.3f'|format(threshold) }}</div><div class="statlabel">현재 임계값</div></div>
+    <div>{% if has_curve %}<div class="stat"><span id="frr">-</span> / <span id="far">-</span></div>
+      <div class="statlabel">본인 거부율 / 타인 통과율 (학습에 쓰지 않은 10명 기준)</div>{% endif %}</div>
+  </div>
+  <button class="btn" id="save" style="margin-top:10px">이 임계값 적용</button> <span id="saved" class="muted"></span>
+</div>
+
+<div class="card">
+  <h2>대조 로그</h2>
+  <table><thead><tr><th>일시</th><th>학번</th><th>거리</th><th>임계값</th><th>판정</th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="muted" style="margin-top:14px">수집 데이터 내려받기: <a href="/api/export">browser_samples.csv</a></p>
+</div>
+<script>
+const thr = document.getElementById("thr");
+async function rates() {
+  const r = await (await fetch("/api/rates?threshold=" + thr.value)).json();
+  document.getElementById("thrv").textContent = Number(thr.value).toFixed(3);
+  if (r.rates) { document.getElementById("frr").textContent = (r.rates.frr * 100).toFixed(1) + "%"; document.getElementById("far").textContent = (r.rates.far * 100).toFixed(1) + "%"; }
+}
+thr.addEventListener("input", rates);
+document.getElementById("save").onclick = async () => {
+  await postJSON("/api/threshold", { threshold: Number(thr.value) });
+  document.getElementById("saved").textContent = "적용했습니다 (이후 대조부터 반영)";
+};
+async function load() {
+  const d = await (await fetch("/api/results")).json();
+  document.getElementById("nAll").textContent = d.attempts.length;
+  document.getElementById("nReview").textContent = d.attempts.filter(a => a.decision === "REVIEW").length;
+  document.getElementById("rows").innerHTML = d.attempts.map(a =>
+    `<tr><td>${a.created_at.replace("T", " ")}</td><td>${a.student_id}</td><td>${a.distance.toFixed(3)}</td><td>${a.threshold.toFixed(3)}</td>
+     <td>${a.decision === "OK" ? '<span class="tag ok">OK</span>' : '<span class="tag review">확인 필요</span>'}</td></tr>`).join("");
+}
+rates(); load(); setInterval(load, 3000);
+</script>
+{% endblock %}

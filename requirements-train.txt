@@ -1,0 +1,7 @@
+# Colab 에는 이미 설치되어 있다. 로컬 Jupyter 에서 학습할 때만 사용.
+tensorflow==2.22.0
+keras==3.16.0
+numpy
+pandas
+scikit-learn
+matplotlib

@@ -1,0 +1,5 @@
+__pycache__/
+.ipynb_checkpoints/
+data/*.db
+data/browser_samples.csv
+.DS_Store
