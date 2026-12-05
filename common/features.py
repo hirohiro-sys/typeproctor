@@ -44,6 +44,12 @@ FEATURE_COLUMNS: List[str] = feature_columns()
 assert len(FEATURE_COLUMNS) == 31
 
 
+# 입력 언어 전환·수정 키 등은 리듬과 관계없으므로 무시한다.
+# (예: Mac 일본어 키보드의 英数=Eisu / かな=KanaMode, 한/영=HangulMode·Lang1, Caps Lock 등)
+IGNORED_KEYS = {"Shift", "Eisu", "KanaMode", "KanjiMode", "Alphanumeric", "HangulMode", "HanjaMode",
+                "Lang1", "Lang2", "CapsLock", "Meta", "Alt", "Control", "Fn", "Unidentified"}
+
+
 class InvalidAttempt(ValueError):
     """오타, 누락 등으로 특징을 계산할 수 없는 입력."""
 
@@ -59,7 +65,7 @@ def events_to_features(events: Sequence[dict]) -> List[float]:
     seq = []
     for ev in events:
         key = ev.get("key")
-        if key == "Shift":
+        if key in IGNORED_KEYS:
             continue
         if key == "Backspace":
             raise InvalidAttempt("Backspace 가 포함된 입력은 사용할 수 없습니다.")
@@ -71,7 +77,7 @@ def events_to_features(events: Sequence[dict]) -> List[float]:
         seq.append((BROWSER_KEY_TO_CMU[key], float(down) / 1000.0, float(up) / 1000.0))
 
     if [k for k, _, _ in seq] != KEYS:
-        typed = "".join(ev.get("key", "") for ev in events if ev.get("key") not in ("Shift",))
+        typed = "".join(ev.get("key", "") for ev in events if ev.get("key") not in IGNORED_KEYS)
         raise InvalidAttempt(f"확인 코드와 다르게 입력되었습니다: {typed!r}")
 
     feats: List[float] = []

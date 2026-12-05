@@ -1,5 +1,9 @@
 // 키를 누른 시각/뗀 시각을 기록한다 (performance.now(), ms 단위).
 // 31개 특징으로 바꾸는 계산은 서버(common/features.py)에서 학습 때와 같은 함수로 한다.
+// 입력 언어 전환 키(英数·かな·한/영 등)와 수정 키는 리듬과 관계없으므로 기록하지 않는다.
+const IGNORED_KEYS = new Set(["Eisu", "KanaMode", "KanjiMode", "Alphanumeric", "HangulMode", "HanjaMode",
+  "Lang1", "Lang2", "CapsLock", "Meta", "Alt", "Control", "Fn", "Unidentified", "Tab"]);
+
 class KeystrokeRecorder {
   constructor(input, { onComplete, onError, onProgress } = {}) {
     this.input = input;
@@ -14,7 +18,7 @@ class KeystrokeRecorder {
     input.addEventListener("keydown", (e) => this.down(e));
     input.addEventListener("keyup", (e) => this.up(e));
     input.addEventListener("paste", (e) => { e.preventDefault(); this.fail("붙여넣기는 사용할 수 없습니다. 직접 입력해 주세요."); });
-    input.addEventListener("compositionstart", () => this.fail("한/영 키를 눌러 영어 입력으로 바꾼 뒤 다시 입력해 주세요."));
+    input.addEventListener("compositionstart", () => this.fail("한/영 키(일본어 키보드는 英数 키)로 영어 입력으로 바꾼 뒤 다시 입력해 주세요."));
   }
 
   reset() {
@@ -30,9 +34,10 @@ class KeystrokeRecorder {
 
   down(e) {
     if (e.repeat) { e.preventDefault(); return; }
+    if (IGNORED_KEYS.has(e.key)) return;
     if (e.isComposing || e.key === "Process" || /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(e.key)) {
       e.preventDefault();
-      return this.fail("한/영 키를 눌러 영어 입력으로 바꾼 뒤 다시 입력해 주세요.");
+      return this.fail("한/영 키(일본어 키보드는 英数 키)로 영어 입력으로 바꾼 뒤 다시 입력해 주세요.");
     }
     if (e.key === "Backspace" || e.key === "Delete") {
       e.preventDefault();
