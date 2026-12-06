@@ -35,15 +35,10 @@
 
 ### 데모 영상
 
-<!--
-  영상 넣는 법
-  - 10MB 이하: GitHub 웹에서 이 파일을 편집(연필 아이콘)하고, 이 주석 바로 아래 줄에 mp4/mov 파일을 끌어다 놓는다.
-    https://github.com/user-attachments/assets/... 주소가 자동으로 들어가고 README 에서 바로 재생된다.
-  - 그보다 크면: docs/demo.mov 로 커밋하면 아래 링크로 내려받을 수 있다.
--->
-
-> 영상: [docs/demo.mov](docs/demo.mov)
 > 흐름: 등록(10회 입력) → 본인이 시험 시작 → 「확인 OK」 → 다른 팀원이 같은 학번으로 입력 → 「확인 필요」 → 교수 대시보드
+
+https://github.com/user-attachments/assets/f801c4fa-fb5b-4cef-910b-ca17542c2171
+
 
 ### 화면
 
