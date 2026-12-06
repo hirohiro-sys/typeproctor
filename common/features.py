@@ -59,7 +59,7 @@ def events_to_features(events: Sequence[dict]) -> List[float]:
     브라우저에서 받은 키 이벤트 목록을 31개 특징(초 단위)으로 변환한다.
 
     events: [{"key": ".", "down": 1234.5, "up": 1301.2}, ...]  (시각은 ms, performance.now())
-      - Shift 키 자체의 이벤트는 무시한다 (CMU 와 동일하게 'R' 을 Shift.r 로 취급).
+      - Shift·입력 언어 전환 키(IGNORED_KEYS)의 이벤트는 무시한다 (CMU 와 동일하게 'R' 을 Shift.r 로 취급).
       - Backspace 가 있거나 입력 문자열이 확인 코드와 다르면 InvalidAttempt.
     """
     seq = []
@@ -86,7 +86,7 @@ def events_to_features(events: Sequence[dict]) -> List[float]:
         if i + 1 < len(seq):
             nd = seq[i + 1][1]
             feats.append(nd - d)                  # DD : 누른 뒤 다음 키를 누르기까지
-            feats.append(nd - u)                  # UD : 뗀 뒤 다음 키를 누르기까지 (음수 가능)
+            feats.append(nd - u)                  # UD : 뗀 뒤 다음 키를 누르기까지 (겹쳐 치면 음수)
     return feats
 
 
@@ -100,7 +100,7 @@ def log_transform_row(row: Sequence[float], use_log: bool = True) -> List[float]
     if not use_log:
         return [float(v) for v in row]
     out = []
-    for col, v in zip(FEATURE_COLUMNS, row):
+    for col, v in zip(FEATURE_COLUMNS, row, strict=True):
         v = float(v)
         out.append(math.log(max(v, 1e-4)) if _is_positive_col(col) else v)
     return out
@@ -122,7 +122,7 @@ class Scaler:
 
     def transform_row(self, row: Sequence[float]) -> List[float]:
         x = log_transform_row(row, self.use_log)
-        return [(v - m) / s for v, m, s in zip(x, self.mean, self.std)]
+        return [(v - m) / s for v, m, s in zip(x, self.mean, self.std, strict=True)]
 
     def transform(self, rows):
         import numpy as np

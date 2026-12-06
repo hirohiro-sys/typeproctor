@@ -32,3 +32,4 @@ th { color:var(--muted); font-weight:600; }
 .stat { font-size:28px; font-weight:800; } .statlabel { color:var(--muted); font-size:13px; }
 input[type=range] { width:100%; }
 .consent { font-weight:400; display:flex; gap:8px; align-items:flex-start; }
+input.id-input { font-family:inherit; font-size:16px; }

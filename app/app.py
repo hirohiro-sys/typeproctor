@@ -6,26 +6,31 @@ TypeProctor (타자 감독관) — 타자 리듬으로 대리시험을 잡아내
   /enroll      학생: 확인 코드 10회 입력으로 등록
   /exam        학생: 시험 시작 시 확인 코드 1회 입력 -> OK / 확인 필요
   /teacher     교수: 대조 로그, 확인 필요 목록, 임계값 슬라이더
-  /collect     팀: 재학습·재평가용 타자 데이터 수집
+  /collect     팀: 재평가용 타자 데이터 수집
 
 API
-  POST /api/enroll      {student_id, attempts: [[event...] x N], consent}
-  POST /api/verify      {student_id, events: [event...], consent}
-  GET  /api/results     대조 로그
-  POST /api/threshold   {threshold}
-  GET  /api/rates?threshold=   임계값별 본인 거부율/타인 통과율 (테스트 10명 기준)
-  POST /api/collect     {subject, events}
-  GET  /api/export      수집 데이터 CSV (노트북 10장에서 사용)
+  POST /api/enroll             {student_id, attempts: [[event...] x N], consent}
+  POST /api/verify             {student_id, events: [event...], consent}
+  GET  /api/results            대조 로그
+  POST /api/threshold          {threshold}
+  GET  /api/rates?threshold=   임계값별 본인 거부율/타인 통과율 (CMU 테스트 10명 기준)
+  POST /api/collect            {subject, events}
+  GET  /api/export             수집 데이터 CSV (scripts/eval_browser.py, 노트북 10장에서 사용)
+
+event = {"key": ".", "down": 1234.5, "up": 1301.2}  (ms, 브라우저의 performance.now())
 """
 from __future__ import annotations
 
 import csv
 import io
+import json
+import math
 import os
 import sys
 
 from flask import Flask, Response, jsonify, render_template, request
 
+# common/ 은 app/ 의 한 단계 위에 있다 (노트북과 같은 특징 계산 코드를 공유하기 위해).
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from common.features import FEATURE_COLUMNS, PASSCODE, InvalidAttempt  # noqa: E402
@@ -34,21 +39,42 @@ import db  # noqa: E402
 from inference import Verifier  # noqa: E402
 
 app = Flask(__name__)
+app.json.ensure_ascii = False   # 오류 메시지(한국어)를 그대로 보낸다
 verifier = Verifier()
 ENROLL_COUNT = int(verifier.config.get("enroll_count", 10))
+MAX_ID_LENGTH = 40
 
-
-# 앱의 기본 임계값. 환경변수 APP_THRESHOLD 가 있으면 그것을 쓴다 (docker-compose.yml 에서 지정).
-# 실험 7 (팀 자체 데이터): 모델의 기본값 1.277 에서는 타인 통과율 96.7% → 데모·운영용으로 0.6 (자체 데이터의 EER 지점 부근)
+# 앱의 기본 임계값. 환경변수 APP_THRESHOLD 가 있으면 그것을 쓴다 (docker-compose.yml 에서 0.6 으로 지정).
+# 모델의 기본값(CMU 검증 데이터의 EER 지점 1.277)은 팀 자체 데이터에서 타인 통과율 96.7% 였다 (docs/EXPERIMENT_LOG.md 7·9).
 DEFAULT_THRESHOLD = float(os.environ.get("APP_THRESHOLD") or verifier.config["threshold"])
 
 
 def current_threshold() -> float:
+    """교수가 대시보드에서 바꾼 값이 있으면 그 값, 없으면 기본값."""
     return float(db.get_setting("threshold", DEFAULT_THRESHOLD))
 
 
-def bad_request(msg, code=400):
+def bad_request(msg: str, code: int = 400):
     return jsonify({"ok": False, "error": msg}), code
+
+
+def json_body() -> dict:
+    """요청 본문을 dict 로 읽는다. JSON 이 아니거나 객체가 아니면 빈 dict."""
+    data = request.get_json(force=True, silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+def read_id(data: dict, field: str) -> str:
+    return str(data.get(field) or "").strip()[:MAX_ID_LENGTH]
+
+
+def parse_threshold(value) -> float | None:
+    """양의 유한한 숫자만 임계값으로 인정한다."""
+    try:
+        thr = float(value)
+    except (TypeError, ValueError):
+        return None
+    return thr if math.isfinite(thr) and thr > 0 else None
 
 
 # ------------------------------------------------------------------ 화면
@@ -69,11 +95,17 @@ def exam_page():
 
 @app.route("/teacher")
 def teacher_page():
-    cfg = verifier.config
-    return render_template("teacher.html", threshold=current_threshold(), default_threshold=DEFAULT_THRESHOLD, model_threshold=cfg["threshold"],
-                           threshold_frr5=cfg.get("threshold_frr5"), has_curve=verifier.curve is not None,
-                           curve_min=verifier.curve["min"] if verifier.curve else 0,
-                           curve_max=verifier.curve["max"] if verifier.curve else 2)
+    curve = verifier.curve
+    return render_template(
+        "teacher.html",
+        threshold=current_threshold(),
+        default_threshold=DEFAULT_THRESHOLD,
+        model_threshold=verifier.config["threshold"],
+        threshold_frr5=verifier.config.get("threshold_frr5"),
+        has_curve=curve is not None,
+        curve_min=curve["min"] if curve else 0,
+        curve_max=curve["max"] if curve else 2,
+    )
 
 
 @app.route("/collect")
@@ -84,12 +116,12 @@ def collect_page():
 # ------------------------------------------------------------------ API
 @app.post("/api/enroll")
 def api_enroll():
-    data = request.get_json(force=True)
-    sid = (data.get("student_id") or "").strip()
+    data = json_body()
+    sid = read_id(data, "student_id")
     attempts = data.get("attempts") or []
     if not sid:
         return bad_request("학번(ID)을 입력해 주세요.")
-    if len(attempts) < ENROLL_COUNT:
+    if not isinstance(attempts, list) or len(attempts) < ENROLL_COUNT:
         return bad_request(f"확인 코드를 {ENROLL_COUNT}회 입력해야 합니다.")
     try:
         rows = [verifier.features(ev) for ev in attempts]
@@ -104,8 +136,8 @@ def api_enroll():
 
 @app.post("/api/verify")
 def api_verify():
-    data = request.get_json(force=True)
-    sid = (data.get("student_id") or "").strip()
+    data = json_body()
+    sid = read_id(data, "student_id")
     template = db.get_template(sid)
     if template is None:
         return bad_request("등록되지 않은 학번입니다. 먼저 등록해 주세요.", 404)
@@ -129,21 +161,26 @@ def api_results():
 
 @app.post("/api/threshold")
 def api_threshold():
-    thr = float(request.get_json(force=True)["threshold"])
+    thr = parse_threshold(json_body().get("threshold"))
+    if thr is None:
+        return bad_request("임계값은 0보다 큰 숫자여야 합니다.")
     db.set_setting("threshold", thr)
     return jsonify({"ok": True, "threshold": thr, "rates": verifier.rates_at(thr)})
 
 
 @app.get("/api/rates")
 def api_rates():
-    thr = float(request.args.get("threshold", current_threshold()))
+    raw = request.args.get("threshold")
+    thr = current_threshold() if raw is None else parse_threshold(raw)
+    if thr is None:
+        return bad_request("임계값은 0보다 큰 숫자여야 합니다.")
     return jsonify({"threshold": thr, "rates": verifier.rates_at(thr)})
 
 
 @app.post("/api/collect")
 def api_collect():
-    data = request.get_json(force=True)
-    subject = (data.get("subject") or "").strip()
+    data = json_body()
+    subject = read_id(data, "subject")
     if not subject:
         return bad_request("이름(또는 ID)을 입력해 주세요.")
     try:
@@ -151,17 +188,15 @@ def api_collect():
     except InvalidAttempt as e:
         return bad_request(str(e))
     db.save_sample(subject, row, "collect")
-    n = sum(1 for s in db.all_samples() if s["subject"] == subject)
-    return jsonify({"ok": True, "count": n})
+    return jsonify({"ok": True, "count": db.count_samples(subject)})
 
 
 @app.get("/api/export")
 def api_export():
-    import json
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["subject", "attempt", "source"] + FEATURE_COLUMNS)
-    counter = {}
+    counter: dict[str, int] = {}
     for s in db.all_samples():
         counter[s["subject"]] = counter.get(s["subject"], 0) + 1
         w.writerow([s["subject"], counter[s["subject"]], s["source"]] + json.loads(s["features"]))

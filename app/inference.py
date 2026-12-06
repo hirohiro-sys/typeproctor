@@ -54,5 +54,6 @@ class Verifier:
         """노트북에서 저장한 테스트 10명의 점수로, 임계값별 본인 거부율/타인 통과율을 계산."""
         if not self.curve:
             return None
-        g = np.asarray(self.curve["genuine"]); i = np.asarray(self.curve["impostor"])
-        return {"frr": float((g > threshold).mean()), "far": float((i <= threshold).mean())}
+        genuine = np.asarray(self.curve["genuine"])
+        impostor = np.asarray(self.curve["impostor"])
+        return {"frr": float((genuine > threshold).mean()), "far": float((impostor <= threshold).mean())}

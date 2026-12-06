@@ -78,7 +78,7 @@
 
 ## 4. 파일별 설명 (담당자가 읽을 곳)
 
-- **모델 담당**: `notebooks/01_train_colab.ipynb` (6장이 시행착오 순서), `scripts/exp_v2.py`·`exp_v3.py`·`exp_v4_cv.py` (탐색용 추가 실험)
+- **모델 담당**: `notebooks/01_train_colab.ipynb` (6장이 시행착오 순서), `scripts/experiments/` (탐색용 추가 실험)
 - **데이터 담당**: 노트북 1~3장, `results/eda_*.png`, `common/features.py`
 - **웹 앱 담당**: `app/app.py`(API), `app/static/keystroke.js`(키 입력 기록), `app/inference.py`(NumPy 추론), `app/db.py`
 - **발표 담당**: `slides/TypeProctor_발표자료.pptx` (발표자 노트에 설명 포인트), `slides/build_slides.js` (수치가 바뀌면 `node` 로 다시 생성 가능 — 단 PowerPoint 에서 직접 고친 내용은 덮어써짐)

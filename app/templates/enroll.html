@@ -4,7 +4,7 @@
   <h1>타자 리듬 등록</h1>
   <p class="muted">확인 코드 <span class="code">{{ passcode }}</span> 를 평소처럼 <b>{{ enroll_count }}회</b> 입력하고, 매번 Enter 를 누르세요.</p>
   <label for="sid">학번 (ID)</label>
-  <input type="text" id="sid" placeholder="예: 2026123456" style="font-family:inherit;font-size:16px">
+  <input type="text" id="sid" placeholder="예: 2026123456" class="id-input" maxlength="40">
   <label for="code">확인 코드 입력 (<span id="count">0</span> / {{ enroll_count }})</label>
   <input type="text" id="code" placeholder="{{ passcode }} 를 입력하고 Enter">
   <div class="progress"><div id="bar"></div></div>

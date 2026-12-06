@@ -1,0 +1,4 @@
+# 테스트·코드 검사용 (웹 앱 의존성 + pytest, ruff)
+-r requirements-app.txt
+pytest==8.4.2
+ruff==0.14.0

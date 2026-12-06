@@ -4,7 +4,7 @@
   <h1>시험 시작 — 본인 확인</h1>
   <p class="muted">확인 코드 <span class="code">{{ passcode }}</span> 를 1회 입력하고 Enter 를 누르세요.</p>
   <label for="sid">학번 (ID)</label>
-  <input type="text" id="sid" placeholder="등록한 학번" style="font-family:inherit;font-size:16px">
+  <input type="text" id="sid" placeholder="등록한 학번" class="id-input" maxlength="40">
   <label for="code">확인 코드</label>
   <input type="text" id="code" placeholder="{{ passcode }} 를 입력하고 Enter">
   <label class="consent"><input type="checkbox" id="consent"> 이 입력을 모델 개선에 사용하는 데 동의합니다.</label>

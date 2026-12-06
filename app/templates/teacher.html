@@ -36,15 +36,17 @@ async function rates() {
 }
 thr.addEventListener("input", rates);
 document.getElementById("save").onclick = async () => {
-  await postJSON("/api/threshold", { threshold: Number(thr.value) });
-  document.getElementById("saved").textContent = "적용했습니다 (이후 대조부터 반영)";
+  const res = await postJSON("/api/threshold", { threshold: Number(thr.value) });
+  document.getElementById("saved").textContent = res.ok ? "적용했습니다 (이후 대조부터 반영)" : res.error;
 };
+// 학번은 학생이 입력한 문자열이므로 HTML 로 해석되지 않게 이스케이프한다.
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 async function load() {
   const d = await (await fetch("/api/results")).json();
   document.getElementById("nAll").textContent = d.attempts.length;
   document.getElementById("nReview").textContent = d.attempts.filter(a => a.decision === "REVIEW").length;
   document.getElementById("rows").innerHTML = d.attempts.map(a =>
-    `<tr><td>${a.created_at.replace("T", " ")}</td><td>${a.student_id}</td><td>${a.distance.toFixed(3)}</td><td>${a.threshold.toFixed(3)}</td>
+    `<tr><td>${a.created_at.replace("T", " ")}</td><td>${esc(a.student_id)}</td><td>${a.distance.toFixed(3)}</td><td>${a.threshold.toFixed(3)}</td>
      <td>${a.decision === "OK" ? '<span class="tag ok">OK</span>' : '<span class="tag review">확인 필요</span>'}</td></tr>`).join("");
 }
 rates(); load(); setInterval(load, 3000);

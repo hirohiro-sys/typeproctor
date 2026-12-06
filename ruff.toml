@@ -1,0 +1,7 @@
+line-length = 140
+target-version = "py310"
+# notebooks/ 는 Colab 용, scripts/experiments·dev 는 노트북 셀을 exec 하는 탐색용 스크립트
+extend-exclude = ["notebooks", "scripts/experiments", "scripts/dev", "scripts/build_notebook.py"]
+
+[lint]
+select = ["E", "F", "W", "B"]

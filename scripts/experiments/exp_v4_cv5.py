@@ -1,4 +1,11 @@
-# 시행착오 4단계: 검증 8명 vs 테스트 10명에서 순위가 뒤집힘 -> 사람 단위 5-fold 교차검증으로 다시 비교
+"""
+시행착오 ④: 검증/테스트 순위 역전 → 사람 단위 5-fold 교차검증 — 실험 로그 6b
+
+탐색용 실험 스크립트 (결과: results/cv5_compare.json).
+노트북(notebooks/01_train_colab.ipynb)의 데이터 준비·모델 정의 셀을 그대로 실행한 뒤, 추가 설정을 돌려 본다.
+노트북과 같은 코드를 쓰기 위해 셀을 exec 하므로, 변수(g[...])는 노트북 안의 이름과 같다.
+실행: 저장소 루트에서  python scripts/experiments/exp_v4_cv5.py   (TensorFlow 필요, CPU 로 수십 분)
+"""
 import nbformat, os, json, time
 import numpy as np
 import matplotlib; matplotlib.use("Agg")

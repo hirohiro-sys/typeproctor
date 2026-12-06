@@ -1,10 +1,17 @@
-# 시행착오 2단계: 트리플렛 학습 붕괴(collapse) 대응 실험
+"""
+시행착오 ②: 트리플렛 학습 붕괴(collapse)·과적합 대응 비교 — 실험 로그 4·5
+
+탐색용 실험 스크립트 (결과: results/exp_v2_collapse.json).
+노트북(notebooks/01_train_colab.ipynb)의 데이터 준비·모델 정의 셀을 그대로 실행한 뒤, 추가 설정을 돌려 본다.
+노트북과 같은 코드를 쓰기 위해 셀을 exec 하므로, 변수(g[...])는 노트북 안의 이름과 같다.
+실행: 저장소 루트에서  python scripts/experiments/exp_v2_collapse.py   (TensorFlow 필요, CPU 로 수십 분)
+"""
 import nbformat, os, json, time
 os.chdir('notebooks')
 nb = nbformat.read('01_train_colab.ipynb', as_version=4)
 g = {}
 codes = [c.source for c in nb.cells if c.cell_type == 'code']
-# 0: colab clone, 1: setup, 2: data, 3: eda stats ... run setup/data/split/baseline/mlp/siamese defs only
+# 노트북에서 필요한 셀(설정·데이터·분할·베이스라인·모델 정의)만 골라 실행한다
 want = lambda s: any(k in s for k in ["import os, sys, json", "CSV = os.path.join", "eda = {}", "subjects = sorted", "POP_MAD", "scaler = Scaler.fit", "def batch_hard_triplet_loss"])
 import matplotlib; matplotlib.use('Agg')
 for s in codes:

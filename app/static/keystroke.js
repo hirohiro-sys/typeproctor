@@ -1,15 +1,15 @@
-// 키를 누른 시각/뗀 시각을 기록한다 (performance.now(), ms 단위).
+// 확인 코드 입력란에서 키를 누른 시각/뗀 시각을 기록한다 (performance.now(), ms 단위).
+// IME 입력·Backspace·붙여넣기는 리듬을 망가뜨리므로 그 회를 처음부터 다시 입력하게 한다.
 // 31개 특징으로 바꾸는 계산은 서버(common/features.py)에서 학습 때와 같은 함수로 한다.
 // 입력 언어 전환 키(英数·かな·한/영 등)와 수정 키는 리듬과 관계없으므로 기록하지 않는다.
 const IGNORED_KEYS = new Set(["Eisu", "KanaMode", "KanjiMode", "Alphanumeric", "HangulMode", "HanjaMode",
   "Lang1", "Lang2", "CapsLock", "Meta", "Alt", "Control", "Fn", "Unidentified", "Tab"]);
 
 class KeystrokeRecorder {
-  constructor(input, { onComplete, onError, onProgress } = {}) {
+  constructor(input, { onComplete, onError } = {}) {
     this.input = input;
     this.onComplete = onComplete || (() => {});
     this.onError = onError || (() => {});
-    this.onProgress = onProgress || (() => {});
     this.reset();
     input.setAttribute("autocomplete", "off");
     input.setAttribute("autocorrect", "off");
@@ -46,8 +46,7 @@ class KeystrokeRecorder {
     if (e.key === "Enter") e.preventDefault();
     const ev = { key: e.key, code: e.code, down: performance.now(), up: null };
     this.events.push(ev);
-    this.pending[e.code] = ev;
-    this.onProgress(this.input.value.length + (e.key.length === 1 ? 1 : 0));
+    this.pending[e.code] = ev;   // keyup 은 code 로 짝을 찾는다 (Shift 를 먼저 떼면 key 값이 바뀌므로)
   }
 
   up(e) {
@@ -66,6 +65,5 @@ class KeystrokeRecorder {
 
 async function postJSON(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await r.json().catch(() => ({ ok: false, error: "서버 응답을 읽을 수 없습니다." }));
-  return data;
+  return r.json().catch(() => ({ ok: false, error: "서버 응답을 읽을 수 없습니다." }));
 }

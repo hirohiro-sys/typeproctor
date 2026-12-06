@@ -37,6 +37,7 @@ def now():
 
 
 def connect():
+    """요청마다 새 연결을 연다 (gunicorn 워커 여러 개에서도 안전). 테이블이 없으면 만든다."""
     os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
@@ -68,7 +69,8 @@ def get_template(student_id):
 
 def list_students():
     with connect() as con:
-        return [dict(r) for r in con.execute("SELECT student_id, n_samples, created_at FROM students ORDER BY created_at DESC")]
+        rows = con.execute("SELECT student_id, n_samples, created_at FROM students ORDER BY created_at DESC")
+        return [dict(r) for r in rows]
 
 
 def log_attempt(student_id, distance, threshold, decision):
@@ -93,6 +95,6 @@ def all_samples():
         return [dict(r) for r in con.execute("SELECT * FROM samples ORDER BY subject, id")]
 
 
-def delete_all_samples():
+def count_samples(subject):
     with connect() as con:
-        con.execute("DELETE FROM samples")
+        return con.execute("SELECT COUNT(*) FROM samples WHERE subject=?", (subject,)).fetchone()[0]

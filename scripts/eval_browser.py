@@ -64,13 +64,14 @@ def load_from_csv(path):
 
 
 def eer(gen, imp):
-    ths = np.unique(np.r_[gen, imp])
-    best = (1.0, None)
-    for t in ths:
+    """거리 점수(클수록 타인)에서 FRR 과 FAR 이 가장 가까워지는 임계값과 그때의 오류율 (EER, 임계값)."""
+    gen, imp = np.asarray(gen), np.asarray(imp)
+    best_gap, best = None, (None, None)
+    for t in np.unique(np.r_[gen, imp]):
         frr, far = float((gen > t).mean()), float((imp <= t).mean())
-        if abs(frr - far) < best[0]:
-            best = (abs(frr - far), (frr + far) / 2, t)
-    return best[1], best[2]
+        if best_gap is None or abs(frr - far) < best_gap:
+            best_gap, best = abs(frr - far), ((frr + far) / 2, float(t))
+    return best
 
 
 def evaluate(data, verifier, threshold):
@@ -113,7 +114,7 @@ def evaluate(data, verifier, threshold):
 
 def scaled_manhattan(enroll, X):
     """고전 기법 (Killourhy & Maxion 2009): 등록 평균과의 차이를 특징별 평균 절대편차로 나눠 합산."""
-    enroll = np.asarray(enroll); X = np.asarray(X)
+    enroll, X = np.asarray(enroll), np.asarray(X)
     mu = enroll.mean(axis=0)
     a = np.abs(enroll - mu).mean(axis=0) + 1e-6
     return (np.abs(X - mu) / a).sum(axis=1)
@@ -157,7 +158,8 @@ def main():
 
     verifier = Verifier()
     data, db_thr = load_from_csv(args.csv) if args.csv else load_from_db(args.db)
-    threshold = args.threshold or db_thr or float(verifier.config["threshold"])
+    # 앱과 같은 우선순위: 직접 지정 > 교수 대시보드에서 바꾼 값 > APP_THRESHOLD > 모델 기본값
+    threshold = args.threshold or db_thr or float(os.environ.get("APP_THRESHOLD") or verifier.config["threshold"])
     evaluate(data, verifier, threshold)
     compare(data, verifier, threshold)
 
